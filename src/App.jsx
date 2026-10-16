@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import AeroShards from './components/AeroShards';
-import AeroControls from './components/AeroControls';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import SkillsSection from './components/SkillsSection';
@@ -12,16 +11,16 @@ import TerminalConsole from './components/TerminalConsole';
 import ContactModal from './components/ContactModal';
 import Footer from './components/Footer';
 
-export default function App() {
-  const defaultAeroConfig = {
-    shardCount: 32,
-    speed: 0.8,
-    turbulence: 0.6,
-    glow: 0.75,
-    interactionMode: 'repel',
-    grain: true
-  };
+const aeroConfig = {
+  shardCount: 32,
+  speed: 0.8,
+  turbulence: 0.6,
+  glow: 0.75,
+  interactionMode: 'repel',
+  grain: true
+};
 
+export default function App() {
   const [theme, setTheme] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('rafif-theme');
@@ -30,7 +29,6 @@ export default function App() {
     return 'dark';
   });
 
-  const [aeroConfig, setAeroConfig] = useState(defaultAeroConfig);
   const [contactOpen, setContactOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
 
@@ -61,8 +59,6 @@ export default function App() {
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
-
-  const resetAeroConfig = () => setAeroConfig(defaultAeroConfig);
 
   return (
     <div className="relative min-h-[100dvh] bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 overflow-x-hidden transition-colors duration-300">
@@ -95,15 +91,6 @@ export default function App() {
       <Footer
         onOpenContact={() => setContactOpen(true)}
         onOpenTerminal={() => setTerminalOpen(true)}
-      />
-
-      {/* Interactive Environment & Physics Dock */}
-      <AeroControls
-        config={aeroConfig}
-        setConfig={setAeroConfig}
-        resetConfig={resetAeroConfig}
-        theme={theme}
-        onToggleTheme={toggleTheme}
       />
 
       {/* Interactive Security Terminal Modal */}
