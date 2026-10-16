@@ -1,142 +1,212 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Terminal, Briefcase, Award, GraduationCap, Mail, Menu, X, ExternalLink, Sparkles } from 'lucide-react';
+import { useScroll, useMotionValueEvent } from 'framer-motion';
+import { TerminalWindow, EnvelopeSimple, List, X, Sun, Moon } from '@phosphor-icons/react';
 import { personalInfo } from '../data/portfolioData';
 
-export default function Navbar({ onOpenContact, onOpenTerminal }) {
+const navLinks = [
+  { name: 'About', href: '#about', id: 'about' },
+  { name: 'Capabilities', href: '#skills', id: 'skills' },
+  { name: 'Experience', href: '#experience', id: 'experience' },
+  { name: 'Projects', href: '#projects', id: 'projects' },
+  { name: 'Credentials', href: '#certifications', id: 'certifications' },
+  { name: 'Education', href: '#education', id: 'education' }
+];
+
+export default function Navbar({ theme, onToggleTheme, onOpenContact, onOpenTerminal }) {
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('about');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    setScrolled(latest > 24);
+  });
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const sections = navLinks
+      .map((link) => document.getElementById(link.id))
+      .filter(Boolean);
+
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: '-25% 0px -60% 0px', threshold: 0.05 }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
   }, []);
 
-  const navLinks = [
-    { name: 'About', href: '#about' },
-    { name: 'Skills', href: '#skills' },
-    { name: 'Experience', href: '#experience' },
-    { name: 'My Project', href: '#projects' },
-    { name: 'Certifications', href: '#certifications' },
-    { name: 'Education', href: '#education' },
-  ];
-
   return (
-    <header className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-      scrolled 
-        ? 'py-3 bg-[#05070d]/80 backdrop-blur-xl border-b border-cyan-500/20 shadow-lg shadow-black/40' 
-        : 'py-5 bg-transparent'
-    }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Brand / Logo */}
-          <a href="#" className="group flex items-center gap-3">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-500/10 border border-cyan-500/40 group-hover:border-cyan-400 group-hover:shadow-lg group-hover:shadow-cyan-500/25 transition-all duration-300 overflow-hidden">
-              <img 
-                src="/favicon.png" 
-                alt={personalInfo.name} 
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+    <header
+      className={`fixed top-0 left-0 right-0 z-40 h-16 flex items-center transition-all duration-300 ${
+        scrolled
+          ? 'bg-zinc-50/85 dark:bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-200/80 dark:border-zinc-800/80'
+          : 'bg-transparent'
+      }`}
+    >
+      {/* Accessible Skip-to-Content Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-teal-400 focus:text-zinc-950 focus:font-mono focus:text-xs focus:font-semibold"
+      >
+        Skip to main content
+      </a>
+
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-4">
+          {/* Brand Identity */}
+          <a href="#about" className="group flex items-center gap-3 shrink-0">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-zinc-300 dark:border-zinc-800 group-hover:border-teal-500 transition-colors bg-zinc-900">
+              <img
+                src="/favicon.png"
+                alt={personalInfo.name}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#05070d]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display font-bold text-base tracking-tight text-slate-100 group-hover:text-cyan-300 transition-colors">
-                  {personalInfo.name}
-                </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 hidden sm:inline-block">
-                  SEC-OPS
-                </span>
-              </div>
-              <p className="text-[11px] font-mono text-slate-400 tracking-wide hidden sm:block">
-                IT Security & Risk
-              </p>
+            <div className="flex items-baseline gap-2">
+              <span className="font-display font-bold text-base tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
+                {personalInfo.name}
+              </span>
+              <span className="hidden sm:inline-block text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                / Security & Risk
+              </span>
             </div>
           </a>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 px-4 py-1.5 rounded-full bg-slate-900/60 backdrop-blur-md border border-slate-800/80 shadow-inner">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:text-cyan-300 hover:bg-slate-800/60 transition-all duration-200"
-              >
-                {link.name}
-              </a>
-            ))}
+          {/* Single-Line Desktop Navigation */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-zinc-200/60 dark:bg-zinc-900/70 border border-zinc-300/60 dark:border-zinc-800/80"
+          >
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${
+                    isActive
+                      ? 'bg-white dark:bg-zinc-800 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {link.name}
+                </a>
+              );
+            })}
           </nav>
 
-          {/* Quick Action Buttons */}
-          <div className="hidden lg:flex items-center gap-3">
+          {/* Desktop Action Controls */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={onToggleTheme}
+              className="p-2 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-teal-500/50 transition-all active:scale-[0.98]"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? (
+                <Sun weight="duotone" className="w-4 h-4 text-teal-400" />
+              ) : (
+                <Moon weight="duotone" className="w-4 h-4 text-teal-700" />
+              )}
+            </button>
+
             <button
               onClick={onOpenTerminal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/60 text-slate-300 text-xs font-mono hover:border-cyan-500/40 hover:text-cyan-300 transition-all"
-              title="Open Interactive Security Terminal"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-mono hover:border-teal-500/50 transition-all active:scale-[0.98] whitespace-nowrap"
             >
-              <Terminal className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Console</span>
+              <TerminalWindow weight="duotone" className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <span>Launch Console</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] rounded bg-zinc-300/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                ⌘K
+              </kbd>
             </button>
 
             <button
               onClick={onOpenContact}
-              className="relative group overflow-hidden px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-semibold text-xs shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-zinc-950 font-semibold text-xs transition-all duration-200 active:scale-[0.98] whitespace-nowrap shadow-sm"
             >
-              <span className="relative z-10 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" />
-                <span>Get In Touch</span>
-              </span>
-              <div className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-teal-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <EnvelopeSimple weight="bold" className="w-4 h-4" />
+              <span>Initiate Contact</span>
             </button>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* Mobile Controls */}
+          <div className="flex lg:hidden items-center gap-2">
             <button
-              onClick={onOpenContact}
-              className="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-medium"
+              onClick={onToggleTheme}
+              className="p-2 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+              aria-label="Toggle theme"
             >
-              Contact
+              {theme === 'dark' ? (
+                <Sun weight="duotone" className="w-4 h-4 text-teal-400" />
+              ) : (
+                <Moon weight="duotone" className="w-4 h-4 text-teal-700" />
+              )}
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-cyan-400"
+              className="p-2 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200"
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X weight="bold" className="w-5 h-5" /> : <List weight="bold" className="w-5 h-5" />}
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile Dropdown Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden mt-3 p-4 rounded-2xl bg-slate-950/95 backdrop-blur-2xl border border-cyan-500/30 shadow-2xl space-y-2 animate-in fade-in slide-in-from-top-2">
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-x-4 top-18 p-4 rounded-2xl precision-surface shadow-2xl space-y-2 z-50">
+          <div className="grid grid-cols-2 gap-1.5">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3.5 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-cyan-300 hover:bg-slate-900/80"
+                className={`px-3.5 py-2.5 rounded-xl text-xs font-medium ${
+                  activeSection === link.id
+                    ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-500/30'
+                    : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/50 dark:hover:bg-zinc-900'
+                }`}
               >
                 {link.name}
               </a>
             ))}
-            <div className="pt-2 border-t border-slate-800 flex flex-col gap-2">
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenTerminal();
-                }}
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-slate-900 border border-cyan-500/30 text-cyan-300 text-xs font-mono"
-              >
-                <Terminal className="w-4 h-4" />
-                <span>Launch Security Console</span>
-              </button>
-            </div>
           </div>
-        )}
-      </div>
+          <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenTerminal();
+              }}
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-zinc-200/80 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-mono whitespace-nowrap"
+            >
+              <TerminalWindow weight="duotone" className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <span>Launch Console</span>
+            </button>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenContact();
+              }}
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-teal-400 text-zinc-950 font-semibold text-xs whitespace-nowrap"
+            >
+              <EnvelopeSimple weight="bold" className="w-4 h-4" />
+              <span>Initiate Contact</span>
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

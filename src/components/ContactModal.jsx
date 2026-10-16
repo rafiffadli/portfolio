@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Mail, Linkedin, Copy, Check, X, Send, MapPin, Sparkles, Shield, Loader2, AlertCircle } from 'lucide-react';
+import {
+  EnvelopeSimple,
+  LinkedinLogo,
+  Copy,
+  Check,
+  X,
+  PaperPlaneTilt,
+  ShieldCheck,
+  WarningCircle,
+  ArrowUpRight
+} from '@phosphor-icons/react';
 import { personalInfo } from '../data/portfolioData';
 
 export default function ContactModal({ isOpen, onClose }) {
@@ -7,6 +17,7 @@ export default function ContactModal({ isOpen, onClose }) {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
 
   const copyEmail = () => {
@@ -15,10 +26,26 @@ export default function ContactModal({ isOpen, onClose }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const validate = () => {
+    const errs = {};
+    if (!formData.name.trim()) {
+      errs.name = 'Please enter your name.';
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email.trim())) {
+      errs.email = 'Please enter a valid email address.';
+    }
+    if (formData.message.trim().length < 10) {
+      errs.message = 'Please include a brief message (at least 10 characters).';
+    }
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
-    
+    if (!validate()) return;
+
     setLoading(true);
     setError('');
 
@@ -27,16 +54,16 @@ export default function ContactModal({ isOpen, onClose }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Accept: 'application/json',
+          Accept: 'application/json'
         },
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
           message: formData.message,
-          _subject: `Transmission from Portfolio: ${formData.name}`,
+          _subject: `Portfolio Inquiry from ${formData.name}`,
           _template: 'table',
-          _captcha: 'false',
-        }),
+          _captcha: 'false'
+        })
       });
 
       const data = await response.json();
@@ -49,10 +76,10 @@ export default function ContactModal({ isOpen, onClose }) {
           onClose();
         }, 3000);
       } else {
-        setError(data.message || 'Failed to transmit message. Please try again.');
+        setError(data.message || 'We could not transmit your message. Please try again.');
       }
-    } catch (err) {
-      setError('Network error occurred while transmitting message. Please try again.');
+    } catch {
+      setError('Connection failed. Please try again or use direct email above.');
     } finally {
       setLoading(false);
     }
@@ -61,53 +88,62 @@ export default function ContactModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-lg rounded-3xl bg-slate-950/95 border border-cyan-500/40 shadow-2xl shadow-cyan-950/90 p-6 sm:p-8 relative overflow-hidden">
-        
-        {/* Background accent blur */}
-        <div className="absolute -top-20 -right-20 w-48 h-48 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Initiate Contact"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/80 backdrop-blur-md"
+    >
+      <div className="w-full max-w-lg rounded-2xl precision-surface p-6 sm:p-8 relative overflow-hidden shadow-2xl">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-all"
+          className="absolute top-5 right-5 p-2 rounded-xl text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors"
+          aria-label="Close contact dialog"
         >
-          <X className="w-4 h-4" />
+          <X weight="bold" className="w-4 h-4" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-            <Mail className="w-5 h-5" />
+        <div className="flex items-center gap-3.5 mb-6">
+          <div className="w-11 h-11 rounded-xl bg-teal-500/10 border border-teal-500/25 flex items-center justify-center text-teal-600 dark:text-teal-400">
+            <EnvelopeSimple weight="duotone" className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-xl font-display font-bold text-white">Get in Touch</h3>
-            <p className="text-xs font-mono text-cyan-400">Let's discuss security, risk & network infrastructure</p>
+            <h3 className="text-xl font-display font-bold text-zinc-900 dark:text-zinc-100">
+              Initiate Contact
+            </h3>
+            <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+              Direct dispatch for security, risk, and engineering inquiries
+            </p>
           </div>
         </div>
 
-        {/* Quick Copy & Social Cards */}
-        <div className="space-y-3 mb-6">
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/80">
-            <div className="flex items-center gap-3">
-              <Mail className="w-4 h-4 text-cyan-400" />
-              <div>
-                <div className="text-[10px] font-mono text-slate-500 uppercase">Direct Email</div>
-                <div className="text-xs font-mono text-slate-200">{personalInfo.email}</div>
+        {/* Direct Channels */}
+        <div className="space-y-2.5 mb-6">
+          <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-100/90 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800">
+            <div className="flex items-center gap-3 min-w-0">
+              <EnvelopeSimple weight="duotone" className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">Direct Email</div>
+                <div className="text-xs font-mono text-zinc-900 dark:text-zinc-100 truncate">
+                  {personalInfo.email}
+                </div>
               </div>
             </div>
             <button
+              type="button"
               onClick={copyEmail}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-mono transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/25 text-teal-700 dark:text-teal-300 text-xs font-mono transition-colors shrink-0"
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400">Copied!</span>
+                  <Check weight="bold" className="w-3.5 h-3.5" />
+                  <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy weight="duotone" className="w-3.5 h-3.5" />
                   <span>Copy</span>
                 </>
               )}
@@ -118,99 +154,140 @@ export default function ContactModal({ isOpen, onClose }) {
             href={personalInfo.linkedin}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-blue-500/40 hover:bg-slate-900 transition-all group"
+            className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-100/90 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 hover:border-teal-500/40 transition-all group"
           >
             <div className="flex items-center gap-3">
-              <Linkedin className="w-4 h-4 text-blue-400" />
+              <LinkedinLogo weight="duotone" className="w-4 h-4 text-teal-600 dark:text-teal-400" />
               <div>
-                <div className="text-[10px] font-mono text-slate-500 uppercase">LinkedIn Profile</div>
-                <div className="text-xs font-mono text-slate-200 group-hover:text-blue-300 transition-colors">
+                <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">LinkedIn</div>
+                <div className="text-xs font-mono text-zinc-900 dark:text-zinc-100">
                   linkedin.com/in/{personalInfo.linkedinUsername}
                 </div>
               </div>
             </div>
-            <span className="text-xs text-blue-400 group-hover:translate-x-1 transition-transform font-mono">
-              Visit &rarr;
-            </span>
+            <ArrowUpRight
+              weight="bold"
+              className="w-4 h-4 text-zinc-400 group-hover:text-teal-500 transition-colors"
+            />
           </a>
         </div>
 
-        {/* Message Form */}
-        {submitted ? (
-          <div className="p-6 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 text-center space-y-2 animate-in fade-in">
-            <Shield className="w-8 h-8 text-emerald-400 mx-auto" />
-            <h4 className="text-sm font-bold text-emerald-300 font-display">Transmission Received</h4>
-            <p className="text-xs text-slate-300">
-              Thank you! Rafif will review your message and reply promptly.
+        {/* Form States: Loading Skeleton, Submitted State, or Form */}
+        {loading ? (
+          <div className="space-y-4 py-4" aria-live="polite" aria-busy="true">
+            <div className="h-10 rounded-xl bg-zinc-200 dark:bg-zinc-800/80 animate-pulse" />
+            <div className="h-10 rounded-xl bg-zinc-200 dark:bg-zinc-800/80 animate-pulse" />
+            <div className="h-24 rounded-xl bg-zinc-200 dark:bg-zinc-800/80 animate-pulse" />
+            <div className="text-center text-xs font-mono text-teal-600 dark:text-teal-400">
+              Encrypting and dispatching message...
+            </div>
+          </div>
+        ) : submitted ? (
+          <div className="p-6 rounded-xl bg-teal-500/10 border border-teal-500/30 text-center space-y-2">
+            <ShieldCheck weight="duotone" className="w-8 h-8 text-teal-600 dark:text-teal-400 mx-auto" />
+            <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 font-display">
+              Transmission Received
+            </h4>
+            <p className="text-xs text-zinc-600 dark:text-zinc-300">
+              Thank you. Rafif will review your message and reply promptly.
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3 font-sans">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-xs text-red-300 font-mono flex items-center gap-2 animate-in fade-in">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-300 font-mono flex items-center gap-2">
+                <WarningCircle weight="duotone" className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
-            <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1">Your Name</label>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="contact-name"
+                className="text-xs font-mono font-medium text-zinc-700 dark:text-zinc-300"
+              >
+                Full Name
+              </label>
               <input
+                id="contact-name"
                 type="text"
                 required
-                disabled={loading}
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Alex Mercer"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/60 font-mono disabled:opacity-60"
+                onChange={(e) => {
+                  setFormData({ ...formData, name: e.target.value });
+                  if (fieldErrors.name) setFieldErrors({ ...fieldErrors, name: '' });
+                }}
+                placeholder="e.g. Amirul Hakimi"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-teal-500 font-mono"
               />
+              {fieldErrors.name && (
+                <span className="text-[11px] font-mono text-rose-500 dark:text-rose-400">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
 
-            <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1">Your Email</label>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="contact-email"
+                className="text-xs font-mono font-medium text-zinc-700 dark:text-zinc-300"
+              >
+                Work or Personal Email
+              </label>
               <input
+                id="contact-email"
                 type="email"
                 required
-                disabled={loading}
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="alex@enterprise.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/60 font-mono disabled:opacity-60"
+                onChange={(e) => {
+                  setFormData({ ...formData, email: e.target.value });
+                  if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: '' });
+                }}
+                placeholder="name@organization.com"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-teal-500 font-mono"
               />
+              {fieldErrors.email && (
+                <span className="text-[11px] font-mono text-rose-500 dark:text-rose-400">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
 
-            <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1">Message</label>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="contact-message"
+                className="text-xs font-mono font-medium text-zinc-700 dark:text-zinc-300"
+              >
+                Inquiry Details
+              </label>
               <textarea
+                id="contact-message"
                 rows="3"
                 required
-                disabled={loading}
                 value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                placeholder="Inquiring about IT Security & Network Engineering opportunities..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/60 font-sans resize-none disabled:opacity-60"
+                onChange={(e) => {
+                  setFormData({ ...formData, message: e.target.value });
+                  if (fieldErrors.message) setFieldErrors({ ...fieldErrors, message: '' });
+                }}
+                placeholder="Scope, role, or security consultation details..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-teal-500 font-sans resize-none"
               />
+              {fieldErrors.message && (
+                <span className="text-[11px] font-mono text-rose-500 dark:text-rose-400">
+                  {fieldErrors.message}
+                </span>
+              )}
             </div>
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-semibold text-xs font-mono flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full py-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-zinc-950 font-semibold text-xs font-mono flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-sm"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Transmitting...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Transmit Message</span>
-                </>
-              )}
+              <PaperPlaneTilt weight="bold" className="w-4 h-4" />
+              <span>Send Transmission</span>
             </button>
           </form>
         )}
-
       </div>
     </div>
   );

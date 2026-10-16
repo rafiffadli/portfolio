@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import AeroShards from './components/AeroShards';
 import AeroControls from './components/AeroControls';
 import Navbar from './components/Navbar';
@@ -13,45 +13,74 @@ import ContactModal from './components/ContactModal';
 import Footer from './components/Footer';
 
 export default function App() {
-  // AeroShards background configuration state
   const defaultAeroConfig = {
-    shardCount: 38,
-    speed: 1.0,
-    turbulence: 0.8,
-    glow: 0.9,
-    interactionMode: 'repel', // 'repel' | 'attract' | 'float'
-    colorTheme: 'cyan',       // 'cyan' | 'emerald' | 'violet' | 'obsidian'
+    shardCount: 32,
+    speed: 0.8,
+    turbulence: 0.6,
+    glow: 0.75,
+    interactionMode: 'repel',
     grain: true
   };
+
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem('rafif-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    }
+    return 'dark';
+  });
 
   const [aeroConfig, setAeroConfig] = useState(defaultAeroConfig);
   const [contactOpen, setContactOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    window.localStorage.setItem('rafif-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setTerminalOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setTerminalOpen(false);
+        setContactOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
   const resetAeroConfig = () => setAeroConfig(defaultAeroConfig);
 
   return (
-    <div className="relative min-h-screen text-slate-100 bg-[#05070d] overflow-x-hidden">
-      
-      {/* 3D Interactive AeroShards Animated Background */}
-      <AeroShards {...aeroConfig} />
+    <div className="relative min-h-[100dvh] bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 overflow-x-hidden transition-colors duration-300">
+      {/* 3D Interactive Crystalline Shard Canvas */}
+      <AeroShards {...aeroConfig} theme={theme} />
 
-      {/* Real-time Aero Shards Interactive Control Dock */}
-      <AeroControls
-        config={aeroConfig}
-        setConfig={setAeroConfig}
-        resetConfig={resetAeroConfig}
-      />
-
-      {/* Top Glass Navigation Bar */}
+      {/* Top Navigation */}
       <Navbar
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onOpenContact={() => setContactOpen(true)}
         onOpenTerminal={() => setTerminalOpen(true)}
       />
 
-      {/* Main Content Sections */}
-      <main className="relative z-10">
+      {/* Main Content */}
+      <main id="main-content" className="relative z-10">
         <Hero
+          theme={theme}
           onOpenContact={() => setContactOpen(true)}
           onOpenTerminal={() => setTerminalOpen(true)}
         />
@@ -68,18 +97,26 @@ export default function App() {
         onOpenTerminal={() => setTerminalOpen(true)}
       />
 
-      {/* Interactive Security Terminal Console Modal */}
+      {/* Interactive Environment & Physics Dock */}
+      <AeroControls
+        config={aeroConfig}
+        setConfig={setAeroConfig}
+        resetConfig={resetAeroConfig}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+
+      {/* Interactive Security Terminal Modal */}
       <TerminalConsole
         isOpen={terminalOpen}
         onClose={() => setTerminalOpen(false)}
       />
 
-      {/* Contact & Dispatch Modal */}
+      {/* Contact Dispatch Modal */}
       <ContactModal
         isOpen={contactOpen}
         onClose={() => setContactOpen(false)}
       />
-
     </div>
   );
 }

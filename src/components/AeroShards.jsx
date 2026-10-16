@@ -1,22 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 
 /**
- * AeroShards - High-Performance 3D/Crystalline Glass Shard Interactive Canvas Background
- * Inspired by reactbits.dev/backgrounds/aero-shards
+ * AeroShards - Calibrated 3D Crystalline Shard Canvas Background
+ * Supports dark and light mode, reduced motion, and fixed noise layer
  */
 export default function AeroShards({
-  shardCount = 42,
-  speed = 1.0,
-  turbulence = 0.8,
-  glow = 0.85,
-  interactionMode = 'repel', // 'repel' | 'attract' | 'float'
-  colorTheme = 'cyan', // 'cyan' | 'emerald' | 'violet' | 'obsidian'
+  shardCount = 32,
+  speed = 0.8,
+  turbulence = 0.6,
+  glow = 0.75,
+  interactionMode = 'repel',
   grain = true,
+  theme = 'dark',
   className = ''
 }) {
   const canvasRef = useRef(null);
   const mouseRef = useRef({ x: -1000, y: -1000, targetX: -1000, targetY: -1000, isHovering: false });
   const animFrameId = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -26,59 +28,39 @@ export default function AeroShards({
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    // Color palettes based on theme
-    const palettes = {
-      cyan: {
-        primary: [6, 182, 212],    // cyan-500
-        secondary: [59, 130, 246], // blue-500
-        accent: [0, 242, 254],     // neon cyan
-        background: [5, 7, 13]
-      },
-      emerald: {
-        primary: [16, 185, 129],   // emerald-500
-        secondary: [20, 184, 166], // teal-500
-        accent: [52, 211, 153],    // emerald-400
-        background: [4, 10, 8]
-      },
-      violet: {
-        primary: [139, 92, 246],   // purple-500
-        secondary: [236, 72, 153], // pink-500
-        accent: [168, 85, 247],    // violet-400
-        background: [8, 5, 15]
-      },
-      obsidian: {
-        primary: [148, 163, 184],  // slate-400
-        secondary: [71, 85, 105],  // slate-600
-        accent: [226, 232, 240],   // slate-200
-        background: [3, 4, 7]
-      }
-    };
+    const palette =
+      theme === 'dark'
+        ? {
+            primary: [20, 184, 166],   // teal-500
+            secondary: [63, 63, 70],   // zinc-700
+            accent: [45, 212, 191]     // teal-400
+          }
+        : {
+            primary: [13, 148, 136],   // teal-600
+            secondary: [161, 161, 170], // zinc-400
+            accent: [20, 184, 166]     // teal-500
+          };
 
-    const activePalette = palettes[colorTheme] || palettes.cyan;
-
-    // Generate random 3D-projected polygonal glass shards
     const shards = [];
-    const count = Math.min(shardCount, 60);
+    const count = Math.min(shardCount, 55);
 
     for (let i = 0; i < count; i++) {
-      // 3D coordinates
-      const z = Math.random() * 800 + 100; // Depth 100 to 900
-      const x = (Math.random() - 0.5) * (width * 1.6);
-      const y = (Math.random() - 0.5) * (height * 1.6);
+      const z = Math.random() * 800 + 120;
+      const x = (Math.random() - 0.5) * (width * 1.5);
+      const y = (Math.random() - 0.5) * (height * 1.5);
 
-      // Random polygon vertices (3 to 6 sided glass shard)
-      const numVertices = Math.floor(Math.random() * 3) + 3; // 3, 4, or 5 vertices
-      const baseRadius = Math.random() * 35 + 20;
+      const numVertices = Math.floor(Math.random() * 3) + 3;
+      const baseRadius = Math.random() * 32 + 18;
       const vertices = [];
       const angleStep = (Math.PI * 2) / numVertices;
 
       for (let v = 0; v < numVertices; v++) {
-        const angle = v * angleStep + (Math.random() - 0.5) * 0.5;
-        const radius = baseRadius * (0.6 + Math.random() * 0.8);
+        const angle = v * angleStep + (Math.random() - 0.5) * 0.45;
+        const radius = baseRadius * (0.65 + Math.random() * 0.7);
         vertices.push({
           x: Math.cos(angle) * radius,
           y: Math.sin(angle) * radius,
-          z: (Math.random() - 0.5) * 20
+          z: (Math.random() - 0.5) * 18
         });
       }
 
@@ -86,24 +68,20 @@ export default function AeroShards({
         x,
         y,
         z,
-        vx: (Math.random() - 0.5) * 0.6 * speed,
-        vy: (Math.random() - 0.5) * 0.6 * speed,
-        vz: (Math.random() - 0.5) * 0.4 * speed,
+        vx: (Math.random() - 0.5) * 0.5 * speed,
+        vy: (Math.random() - 0.5) * 0.5 * speed,
+        vz: (Math.random() - 0.5) * 0.35 * speed,
         rotX: Math.random() * Math.PI * 2,
         rotY: Math.random() * Math.PI * 2,
         rotZ: Math.random() * Math.PI * 2,
-        vRotX: (Math.random() - 0.5) * 0.015 * speed,
-        vRotY: (Math.random() - 0.5) * 0.015 * speed,
-        vRotZ: (Math.random() - 0.5) * 0.015 * speed,
+        vRotX: (Math.random() - 0.5) * 0.012 * speed,
+        vRotY: (Math.random() - 0.5) * 0.012 * speed,
+        vRotZ: (Math.random() - 0.5) * 0.012 * speed,
         vertices,
-        baseRadius,
-        refractIndex: 0.2 + Math.random() * 0.5,
-        opacity: 0.15 + Math.random() * 0.45,
-        hueShift: (Math.random() - 0.5) * 30
+        opacity: theme === 'dark' ? 0.12 + Math.random() * 0.32 : 0.08 + Math.random() * 0.2
       });
     }
 
-    // Handle mouse events for interactive physics
     const handleMouseMove = (e) => {
       const rect = canvas.getBoundingClientRect();
       mouseRef.current.targetX = e.clientX - rect.left - width / 2;
@@ -117,133 +95,112 @@ export default function AeroShards({
       mouseRef.current.targetY = -10000;
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
 
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
 
-    // 3D rotation helper
     function rotate3D(v, rx, ry, rz) {
-      // Rotate X
-      let y1 = v.y * Math.cos(rx) - v.z * Math.sin(rx);
-      let z1 = v.y * Math.sin(rx) + v.z * Math.cos(rx);
-
-      // Rotate Y
-      let x2 = v.x * Math.cos(ry) + z1 * Math.sin(ry);
-      let z2 = -v.x * Math.sin(ry) + z1 * Math.cos(ry);
-
-      // Rotate Z
-      let x3 = x2 * Math.cos(rz) - y1 * Math.sin(rz);
-      let y3 = x2 * Math.sin(rz) + y1 * Math.cos(rz);
-
+      const y1 = v.y * Math.cos(rx) - v.z * Math.sin(rx);
+      const z1 = v.y * Math.sin(rx) + v.z * Math.cos(rx);
+      const x2 = v.x * Math.cos(ry) + z1 * Math.sin(ry);
+      const z2 = -v.x * Math.sin(ry) + z1 * Math.cos(ry);
+      const x3 = x2 * Math.cos(rz) - y1 * Math.sin(rz);
+      const y3 = x2 * Math.sin(rz) + y1 * Math.cos(rz);
       return { x: x3, y: y3, z: z2 };
     }
 
-    // Main animation loop
     let lastTime = performance.now();
 
-    const render = (time) => {
-      const dt = Math.min((time - lastTime) / 16.66, 2.0);
+    const drawFrame = (time) => {
+      const dt = prefersReducedMotion ? 0 : Math.min((time - lastTime) / 16.66, 2.0);
       lastTime = time;
 
-      // Smooth mouse interpolation
       mouseRef.current.x += (mouseRef.current.targetX - mouseRef.current.x) * 0.08;
       mouseRef.current.y += (mouseRef.current.targetY - mouseRef.current.y) * 0.08;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Soft ambient background gradient glow
       const cx = width / 2;
       const cy = height / 2;
-      const bgGrad = ctx.createRadialGradient(cx, cy, 50, cx, cy, Math.max(width, height) * 0.8);
-      bgGrad.addColorStop(0, `rgba(${activePalette.primary.join(',')}, 0.06)`);
-      bgGrad.addColorStop(0.5, `rgba(${activePalette.secondary.join(',')}, 0.03)`);
-      bgGrad.addColorStop(1, 'rgba(5, 7, 13, 0)');
+      const bgGrad = ctx.createRadialGradient(cx, cy * 0.7, 40, cx, cy, Math.max(width, height) * 0.75);
+      bgGrad.addColorStop(0, `rgba(${palette.primary.join(',')}, ${theme === 'dark' ? 0.055 : 0.04})`);
+      bgGrad.addColorStop(0.5, `rgba(${palette.secondary.join(',')}, ${theme === 'dark' ? 0.025 : 0.015})`);
+      bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      const fov = 400; // Field of view
-
-      // Sort shards by depth for proper glass overlapping (painter's algorithm)
+      const fov = 420;
       shards.sort((a, b) => b.z - a.z);
 
       for (let i = 0; i < shards.length; i++) {
         const shard = shards[i];
 
-        // Motion update
-        shard.x += shard.vx * dt;
-        shard.y += shard.vy * dt;
-        shard.z += shard.vz * dt;
+        if (!prefersReducedMotion) {
+          shard.x += shard.vx * dt;
+          shard.y += shard.vy * dt;
+          shard.z += shard.vz * dt;
 
-        // Turbulence fluctuation
-        shard.vx += (Math.sin(time * 0.001 * turbulence + i) * 0.04) * dt;
-        shard.vy += (Math.cos(time * 0.0012 * turbulence + i) * 0.04) * dt;
+          shard.vx += Math.sin(time * 0.001 * turbulence + i) * 0.03 * dt;
+          shard.vy += Math.cos(time * 0.0012 * turbulence + i) * 0.03 * dt;
 
-        // Rotation update
-        shard.rotX += shard.vRotX * dt;
-        shard.rotY += shard.vRotY * dt;
-        shard.rotZ += shard.vRotZ * dt;
+          shard.rotX += shard.vRotX * dt;
+          shard.rotY += shard.vRotY * dt;
+          shard.rotZ += shard.vRotZ * dt;
 
-        // Interactive mouse force
-        if (mouseRef.current.isHovering) {
-          const dx = shard.x - mouseRef.current.x;
-          const dy = shard.y - mouseRef.current.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const maxDist = 280;
+          if (mouseRef.current.isHovering) {
+            const dx = shard.x - mouseRef.current.x;
+            const dy = shard.y - mouseRef.current.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const maxDist = 260;
 
-          if (dist < maxDist && dist > 1) {
-            const force = (1 - dist / maxDist) * 3.5;
-            if (interactionMode === 'repel') {
-              shard.vx += (dx / dist) * force * 0.25;
-              shard.vy += (dy / dist) * force * 0.25;
-              shard.vRotZ += 0.004 * force;
-            } else if (interactionMode === 'attract') {
-              shard.vx -= (dx / dist) * force * 0.2;
-              shard.vy -= (dy / dist) * force * 0.2;
+            if (dist < maxDist && dist > 1) {
+              const force = (1 - dist / maxDist) * 3.0;
+              if (interactionMode === 'repel') {
+                shard.vx += (dx / dist) * force * 0.22;
+                shard.vy += (dy / dist) * force * 0.22;
+                shard.vRotZ += 0.003 * force;
+              } else if (interactionMode === 'attract') {
+                shard.vx -= (dx / dist) * force * 0.18;
+                shard.vy -= (dy / dist) * force * 0.18;
+              }
             }
           }
+
+          shard.vx *= 0.982;
+          shard.vy *= 0.982;
+
+          const boundX = width * 0.8;
+          const boundY = height * 0.8;
+
+          if (shard.x < -boundX) shard.x = boundX;
+          if (shard.x > boundX) shard.x = -boundX;
+          if (shard.y < -boundY) shard.y = boundY;
+          if (shard.y > boundY) shard.y = -boundY;
+          if (shard.z < 60) shard.z = 850;
+          if (shard.z > 850) shard.z = 60;
         }
 
-        // Friction / drag
-        shard.vx *= 0.98;
-        shard.vy *= 0.98;
-
-        // Boundary wrapping
-        const boundX = width * 0.8;
-        const boundY = height * 0.8;
-
-        if (shard.x < -boundX) shard.x = boundX;
-        if (shard.x > boundX) shard.x = -boundX;
-        if (shard.y < -boundY) shard.y = boundY;
-        if (shard.y > boundY) shard.y = -boundY;
-        if (shard.z < 50) shard.z = 850;
-        if (shard.z > 850) shard.z = 50;
-
-        // 3D Perspective Projection
         const scale = fov / (fov + shard.z);
         const projX = cx + shard.x * scale;
         const projY = cy + shard.y * scale;
 
-        // Skip if outside viewport
         if (projX < -100 || projX > width + 100 || projY < -100 || projY > height + 100) continue;
 
-        // Transform vertices
         const projectedVerts = shard.vertices.map((v) => {
           const rot = rotate3D(v, shard.rotX, shard.rotY, shard.rotZ);
           return {
             x: projX + rot.x * scale,
-            y: projY + rot.y * scale,
-            z: rot.z
+            y: projY + rot.y * scale
           };
         });
 
         if (projectedVerts.length < 3) continue;
 
-        // Draw Aero Glass Shard Polygon
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(projectedVerts[0].x, projectedVerts[0].y);
@@ -252,7 +209,6 @@ export default function AeroShards({
         }
         ctx.closePath();
 
-        // Refractive glass gradient with specular reflection
         const grad = ctx.createLinearGradient(
           projectedVerts[0].x,
           projectedVerts[0].y,
@@ -260,48 +216,31 @@ export default function AeroShards({
           projectedVerts[projectedVerts.length - 1].y
         );
 
-        const alpha = Math.min(Math.max(shard.opacity * scale * 1.5, 0.08), 0.7);
-        const [r1, g1, b1] = activePalette.primary;
-        const [r2, g2, b2] = activePalette.secondary;
-        const [r3, g3, b3] = activePalette.accent;
+        const alpha = Math.min(Math.max(shard.opacity * scale * 1.4, 0.05), 0.55);
+        const [r1, g1, b1] = palette.primary;
+        const [r2, g2, b2] = palette.secondary;
+        const [r3, g3, b3] = palette.accent;
 
-        grad.addColorStop(0, `rgba(${r1}, ${g1}, ${b1}, ${alpha * 0.4})`);
-        grad.addColorStop(0.5, `rgba(${r2}, ${g2}, ${b2}, ${alpha * 0.15})`);
-        grad.addColorStop(1, `rgba(${r3}, ${g3}, ${b3}, ${alpha * 0.6})`);
+        grad.addColorStop(0, `rgba(${r1}, ${g1}, ${b1}, ${alpha * 0.35})`);
+        grad.addColorStop(0.5, `rgba(${r2}, ${g2}, ${b2}, ${alpha * 0.14})`);
+        grad.addColorStop(1, `rgba(${r3}, ${g3}, ${b3}, ${alpha * 0.45})`);
 
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Crisp specular neon edge glow
-        ctx.lineWidth = Math.max(1.2 * scale, 0.7);
-        ctx.strokeStyle = `rgba(${r3}, ${g3}, ${b3}, ${alpha * glow * 1.2})`;
+        ctx.lineWidth = Math.max(1.0 * scale, 0.6);
+        ctx.strokeStyle = `rgba(${r3}, ${g3}, ${b3}, ${alpha * glow * 0.95})`;
         ctx.stroke();
-
-        // Draw internal dispersion facet lines for crystal effect
-        if (projectedVerts.length >= 4) {
-          ctx.beginPath();
-          ctx.moveTo(projectedVerts[0].x, projectedVerts[0].y);
-          ctx.lineTo(projectedVerts[2].x, projectedVerts[2].y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.25})`;
-          ctx.lineWidth = 0.6 * scale;
-          ctx.stroke();
-        }
 
         ctx.restore();
       }
 
-      // Optional Film Grain overlay for cinematic texture
-      if (grain && Math.random() > 0.3) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.012)';
-        for (let g = 0; g < 40; g++) {
-          ctx.fillRect(Math.random() * width, Math.random() * height, 1.5, 1.5);
-        }
+      if (!prefersReducedMotion) {
+        animFrameId.current = requestAnimationFrame(drawFrame);
       }
-
-      animFrameId.current = requestAnimationFrame(render);
     };
 
-    animFrameId.current = requestAnimationFrame(render);
+    animFrameId.current = requestAnimationFrame(drawFrame);
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
@@ -309,20 +248,31 @@ export default function AeroShards({
       window.removeEventListener('resize', handleResize);
       if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
     };
-  }, [shardCount, speed, turbulence, glow, interactionMode, colorTheme, grain]);
+  }, [shardCount, speed, turbulence, glow, interactionMode, theme, prefersReducedMotion]);
 
   return (
     <div className={`fixed inset-0 pointer-events-none z-0 overflow-hidden ${className}`}>
       <canvas ref={canvasRef} className="w-full h-full block" />
-      {/* Background grid overlay with radial vignette */}
-      <div 
-        className="absolute inset-0 opacity-[0.18]"
+      {/* Subtle architectural dot matrix */}
+      <div
+        className="absolute inset-0 opacity-[0.14] dark:opacity-[0.16]"
         style={{
-          backgroundImage: `radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)`,
-          backgroundSize: '32px 32px'
+          backgroundImage:
+            theme === 'dark'
+              ? 'radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)'
+              : 'radial-gradient(rgba(24, 24, 27, 0.14) 1px, transparent 1px)',
+          backgroundSize: '36px 36px'
         }}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#05070d] via-transparent to-[#05070d]/60 pointer-events-none" />
+      {/* Fixed pointer-events-none SVG noise overlay per DOM Cost guardrail */}
+      {grain && (
+        <div
+          className="fixed inset-0 pointer-events-none opacity-[0.025] dark:opacity-[0.035]"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`
+          }}
+        />
+      )}
     </div>
   );
 }
