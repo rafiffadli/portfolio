@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { useScroll, useMotionValueEvent } from 'framer-motion';
 import { TerminalWindow, EnvelopeSimple, List, X, Sun, Moon } from '@phosphor-icons/react';

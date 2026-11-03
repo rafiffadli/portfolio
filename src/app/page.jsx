@@ -1,15 +1,17 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import AeroShards from './components/AeroShards';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import SkillsSection from './components/SkillsSection';
-import ExperienceSection from './components/ExperienceSection';
-import ProjectsSection from './components/ProjectsSection';
-import CertificationsSection from './components/CertificationsSection';
-import EducationSection from './components/EducationSection';
-import TerminalConsole from './components/TerminalConsole';
-import ContactModal from './components/ContactModal';
-import Footer from './components/Footer';
+import AeroShards from '../components/AeroShards';
+import Navbar from '../components/Navbar';
+import Hero from '../components/Hero';
+import SkillsSection from '../components/SkillsSection';
+import ExperienceSection from '../components/ExperienceSection';
+import ProjectsSection from '../components/ProjectsSection';
+import CertificationsSection from '../components/CertificationsSection';
+import EducationSection from '../components/EducationSection';
+import TerminalConsole from '../components/TerminalConsole';
+import ContactModal from '../components/ContactModal';
+import Footer from '../components/Footer';
 
 const aeroConfig = {
   shardCount: 32,
@@ -17,22 +19,25 @@ const aeroConfig = {
   turbulence: 0.6,
   glow: 0.75,
   interactionMode: 'repel',
-  grain: true
+  grain: true,
 };
 
-export default function App() {
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('rafif-theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-    }
-    return 'dark';
-  });
-
+export default function Home() {
+  const [theme, setTheme] = useState('dark');
+  const [mounted, setMounted] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+    const saved = window.localStorage.getItem('rafif-theme');
+    if (saved === 'light' || saved === 'dark') {
+      setTheme(saved);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
@@ -40,7 +45,7 @@ export default function App() {
       root.classList.remove('dark');
     }
     window.localStorage.setItem('rafif-theme', theme);
-  }, [theme]);
+  }, [theme, mounted]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {

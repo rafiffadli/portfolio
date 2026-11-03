@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useRef, useEffect } from 'react';
 import { TerminalWindow, X, Play } from '@phosphor-icons/react';
 import { personalInfo, experiences, certifications, education, projects } from '../data/portfolioData';
