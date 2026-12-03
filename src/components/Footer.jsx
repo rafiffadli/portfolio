@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LinkedinLogo,
   GithubLogo,
@@ -9,12 +10,14 @@ import {
   ArrowUp
 } from '@phosphor-icons/react';
 import { personalInfo } from '../data/portfolioData';
+import { MagneticWrap } from './InteractivePrimitives';
 
 export default function Footer({ onOpenContact, onOpenTerminal }) {
   const [legalNote, setLegalNote] = useState(null);
+  const reduce = useReducedMotion();
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   };
 
   return (
@@ -62,25 +65,29 @@ export default function Footer({ onOpenContact, onOpenTerminal }) {
               <span>GitHub</span>
             </a>
 
-            <button
-              onClick={onOpenTerminal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-teal-500/40 transition-colors font-mono"
-            >
-              <TerminalWindow weight="duotone" className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-              <span>Launch Console</span>
-            </button>
+            <MagneticWrap strength={0.18}>
+              <button
+                onClick={onOpenTerminal}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-teal-500/40 transition-colors font-mono cursor-pointer active:scale-[0.98]"
+              >
+                <TerminalWindow weight="duotone" className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <span>Launch Console</span>
+              </button>
+            </MagneticWrap>
 
-            <button
-              onClick={onOpenContact}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-zinc-950 font-semibold transition-colors"
-            >
-              <EnvelopeSimple weight="bold" className="w-4 h-4" />
-              <span>Initiate Contact</span>
-            </button>
+            <MagneticWrap strength={0.2}>
+              <button
+                onClick={onOpenContact}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-zinc-950 font-semibold transition-colors cursor-pointer active:scale-[0.98]"
+              >
+                <EnvelopeSimple weight="bold" className="w-4 h-4" />
+                <span>Initiate Contact</span>
+              </button>
+            </MagneticWrap>
 
             <button
               onClick={scrollToTop}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer active:scale-[0.98]"
               aria-label="Scroll back to top"
             >
               <span>Top</span>
@@ -89,22 +96,33 @@ export default function Footer({ onOpenContact, onOpenTerminal }) {
           </div>
         </div>
 
-        {/* Inline Legal & Privacy Disclosure */}
-        {legalNote && (
-          <div className="my-4 p-4 rounded-xl bg-zinc-200/60 dark:bg-zinc-900/70 border border-zinc-300/80 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 flex items-center justify-between gap-4">
-            <span>
-              {legalNote === 'privacy'
-                ? 'Privacy Policy: This portfolio does not use tracking cookies or third-party behavioral analytics. Contact transmissions are sent directly via encrypted FormSubmit dispatch.'
-                : 'Terms of Use: All security case studies, network architecture summaries, and live project demonstrations are presented for professional evaluation.'}
-            </span>
-            <button
-              onClick={() => setLegalNote(null)}
-              className="text-teal-600 dark:text-teal-400 font-mono shrink-0 hover:underline"
+        {/* Animated Inline Legal & Privacy Disclosure */}
+        <AnimatePresence>
+          {legalNote && (
+            <motion.div
+              key={legalNote}
+              initial={reduce ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={reduce ? undefined : { opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
             >
-              Dismiss
-            </button>
-          </div>
-        )}
+              <div className="my-4 p-4 rounded-xl bg-zinc-200/60 dark:bg-zinc-900/70 border border-zinc-300/80 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 flex items-center justify-between gap-4">
+                <span>
+                  {legalNote === 'privacy'
+                    ? 'Privacy Policy: This portfolio does not use tracking cookies or third-party behavioral analytics. Contact transmissions are sent directly via encrypted FormSubmit dispatch.'
+                    : 'Terms of Use: All security case studies, network architecture summaries, and live project demonstrations are presented for professional evaluation.'}
+                </span>
+                <button
+                  onClick={() => setLegalNote(null)}
+                  className="text-teal-600 dark:text-teal-400 font-mono shrink-0 hover:underline cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Bottom Bar */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-mono text-zinc-500">
@@ -115,14 +133,14 @@ export default function Footer({ onOpenContact, onOpenTerminal }) {
             <button
               type="button"
               onClick={() => setLegalNote(legalNote === 'privacy' ? null : 'privacy')}
-              className="hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors cursor-pointer"
             >
               Privacy Policy
             </button>
             <button
               type="button"
               onClick={() => setLegalNote(legalNote === 'terms' ? null : 'terms')}
-              className="hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors"
+              className="hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors cursor-pointer"
             >
               Terms of Service
             </button>

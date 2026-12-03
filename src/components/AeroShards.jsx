@@ -5,7 +5,8 @@ import { useReducedMotion } from 'framer-motion';
 
 /**
  * AeroShards - Calibrated 3D Crystalline Shard Canvas Background
- * Supports dark and light mode, reduced motion, and fixed noise layer
+ * Features cursor repulsion, proximity telemetry constellation tethers,
+ * click impulse shockwaves, dual theme support, and reduced-motion compliance.
  */
 export default function AeroShards({
   shardCount = 32,
@@ -18,7 +19,16 @@ export default function AeroShards({
   className = ''
 }) {
   const canvasRef = useRef(null);
-  const mouseRef = useRef({ x: -1000, y: -1000, targetX: -1000, targetY: -1000, isHovering: false });
+  const mouseRef = useRef({
+    x: -1000,
+    y: -1000,
+    screenX: -1000,
+    screenY: -1000,
+    targetX: -1000,
+    targetY: -1000,
+    isHovering: false
+  });
+  const ripplesRef = useRef([]);
   const animFrameId = useRef(null);
   const prefersReducedMotion = useReducedMotion();
 
@@ -33,14 +43,14 @@ export default function AeroShards({
     const palette =
       theme === 'dark'
         ? {
-            primary: [20, 184, 166],   // teal-500
-            secondary: [63, 63, 70],   // zinc-700
-            accent: [45, 212, 191]     // teal-400
+            primary: [20, 184, 166], // teal-500
+            secondary: [63, 63, 70], // zinc-700
+            accent: [45, 212, 191] // teal-400
           }
         : {
-            primary: [13, 148, 136],   // teal-600
+            primary: [13, 148, 136], // teal-600
             secondary: [161, 161, 170], // zinc-400
-            accent: [20, 184, 166]     // teal-500
+            accent: [20, 184, 166] // teal-500
           };
 
     const shards = [];
@@ -86,8 +96,12 @@ export default function AeroShards({
 
     const handleMouseMove = (e) => {
       const rect = canvas.getBoundingClientRect();
-      mouseRef.current.targetX = e.clientX - rect.left - width / 2;
-      mouseRef.current.targetY = e.clientY - rect.top - height / 2;
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      mouseRef.current.screenX = sx;
+      mouseRef.current.screenY = sy;
+      mouseRef.current.targetX = sx - width / 2;
+      mouseRef.current.targetY = sy - height / 2;
       mouseRef.current.isHovering = true;
     };
 
@@ -97,8 +111,42 @@ export default function AeroShards({
       mouseRef.current.targetY = -10000;
     };
 
+    const handlePointerDown = (e) => {
+      if (prefersReducedMotion) return;
+      if (e.target && typeof e.target.closest === 'function') {
+        if (e.target.closest('[role="dialog"], input, textarea, select')) return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const clickScreenX = e.clientX - rect.left;
+      const clickScreenY = e.clientY - rect.top;
+      const worldX = clickScreenX - width / 2;
+      const worldY = clickScreenY - height / 2;
+
+      // Cap active ripples to 4 for constant-time rendering
+      ripplesRef.current = [
+        ...ripplesRef.current.slice(-3),
+        { x: clickScreenX, y: clickScreenY, radius: 8, maxRadius: 260, alpha: 0.42 }
+      ];
+
+      // Impart radial shockwave impulse to nearby 3D shards
+      for (let i = 0; i < shards.length; i++) {
+        const s = shards[i];
+        const dx = s.x - worldX;
+        const dy = s.y - worldY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 380 && dist > 1) {
+          const impulse = (1 - dist / 380) * 5.2;
+          s.vx += (dx / dist) * impulse;
+          s.vy += (dy / dist) * impulse;
+          s.vRotX += (Math.random() - 0.5) * 0.03;
+          s.vRotY += (Math.random() - 0.5) * 0.03;
+        }
+      }
+    };
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
 
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
@@ -129,15 +177,52 @@ export default function AeroShards({
 
       const cx = width / 2;
       const cy = height / 2;
-      const bgGrad = ctx.createRadialGradient(cx, cy * 0.7, 40, cx, cy, Math.max(width, height) * 0.75);
-      bgGrad.addColorStop(0, `rgba(${palette.primary.join(',')}, ${theme === 'dark' ? 0.055 : 0.04})`);
-      bgGrad.addColorStop(0.5, `rgba(${palette.secondary.join(',')}, ${theme === 'dark' ? 0.025 : 0.015})`);
+      const bgGrad = ctx.createRadialGradient(
+        cx,
+        cy * 0.7,
+        40,
+        cx,
+        cy,
+        Math.max(width, height) * 0.75
+      );
+      bgGrad.addColorStop(
+        0,
+        `rgba(${palette.primary.join(',')}, ${theme === 'dark' ? 0.055 : 0.04})`
+      );
+      bgGrad.addColorStop(
+        0.5,
+        `rgba(${palette.secondary.join(',')}, ${theme === 'dark' ? 0.025 : 0.015})`
+      );
       bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
+      // Draw expanding click telemetry ripples
+      if (!prefersReducedMotion && ripplesRef.current.length > 0) {
+        const [ar, ag, ab] = palette.accent;
+        const nextRipples = [];
+        for (let r = 0; r < ripplesRef.current.length; r++) {
+          const rip = ripplesRef.current[r];
+          const nextRadius = rip.radius + 5.5 * dt;
+          const nextAlpha = rip.alpha * Math.pow(0.94, dt);
+          if (nextRadius < rip.maxRadius && nextAlpha > 0.015) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(rip.x, rip.y, nextRadius, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, ${nextAlpha})`;
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+            ctx.restore();
+            nextRipples.push({ ...rip, radius: nextRadius, alpha: nextAlpha });
+          }
+        }
+        ripplesRef.current = nextRipples;
+      }
+
       const fov = 420;
       shards.sort((a, b) => b.z - a.z);
+
+      const screenNodes = [];
 
       for (let i = 0; i < shards.length; i++) {
         const shard = shards[i];
@@ -175,6 +260,9 @@ export default function AeroShards({
 
           shard.vx *= 0.982;
           shard.vy *= 0.982;
+          shard.vRotX *= 0.996;
+          shard.vRotY *= 0.996;
+          shard.vRotZ *= 0.996;
 
           const boundX = width * 0.8;
           const boundY = height * 0.8;
@@ -192,6 +280,8 @@ export default function AeroShards({
         const projY = cy + shard.y * scale;
 
         if (projX < -100 || projX > width + 100 || projY < -100 || projY > height + 100) continue;
+
+        screenNodes.push({ x: projX, y: projY, scale });
 
         const projectedVerts = shard.vertices.map((v) => {
           const rot = rotate3D(v, shard.rotX, shard.rotY, shard.rotZ);
@@ -237,6 +327,53 @@ export default function AeroShards({
         ctx.restore();
       }
 
+      // Proximity telemetry constellation near pointer
+      if (!prefersReducedMotion && mouseRef.current.isHovering) {
+        const mx = mouseRef.current.screenX;
+        const my = mouseRef.current.screenY;
+        const [r3, g3, b3] = palette.accent;
+        const cursorRadius = 225;
+
+        ctx.save();
+        const nearCursor = [];
+        for (let i = 0; i < screenNodes.length; i++) {
+          const n = screenNodes[i];
+          const dx = n.x - mx;
+          const dy = n.y - my;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < cursorRadius) {
+            nearCursor.push({ ...n, d });
+            const tetherAlpha = (1 - d / cursorRadius) * (theme === 'dark' ? 0.18 : 0.14);
+            ctx.beginPath();
+            ctx.moveTo(mx, my);
+            ctx.lineTo(n.x, n.y);
+            ctx.strokeStyle = `rgba(${r3}, ${g3}, ${b3}, ${tetherAlpha})`;
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
+          }
+        }
+
+        for (let i = 0; i < nearCursor.length; i++) {
+          for (let j = i + 1; j < nearCursor.length; j++) {
+            const a = nearCursor[i];
+            const b = nearCursor[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const pairDist = Math.sqrt(dx * dx + dy * dy);
+            if (pairDist < 160) {
+              const linkAlpha = (1 - pairDist / 160) * (theme === 'dark' ? 0.16 : 0.12);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(${r3}, ${g3}, ${b3}, ${linkAlpha})`;
+              ctx.lineWidth = 0.65;
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
       if (!prefersReducedMotion) {
         animFrameId.current = requestAnimationFrame(drawFrame);
       }
@@ -247,6 +384,7 @@ export default function AeroShards({
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('resize', handleResize);
       if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
     };

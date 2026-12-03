@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import AeroShards from '../components/AeroShards';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
@@ -19,7 +19,7 @@ const aeroConfig = {
   turbulence: 0.6,
   glow: 0.75,
   interactionMode: 'repel',
-  grain: true,
+  grain: true
 };
 
 export default function Home() {
@@ -27,6 +27,11 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
+
+  // Cross-section interactive state
+  const [activeSkillTab, setActiveSkillTab] = useState('core');
+  const [skillQuery, setSkillQuery] = useState('');
+  const [selectedExpId, setSelectedExpId] = useState('SEC-RM-2026');
 
   useEffect(() => {
     setMounted(true);
@@ -49,9 +54,20 @@ export default function Home() {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      const target = e.target;
+      const isTypingField =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setTerminalOpen((prev) => !prev);
+      } else if (e.key === '/' && !isTypingField && !contactOpen && !terminalOpen) {
+        e.preventDefault();
+        setTerminalOpen(true);
       } else if (e.key === 'Escape') {
         setTerminalOpen(false);
         setContactOpen(false);
@@ -59,11 +75,30 @@ export default function Home() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [contactOpen, terminalOpen]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  const handleNavigateSkill = useCallback((tabId = 'core', query = '') => {
+    setActiveSkillTab(tabId);
+    setSkillQuery(query);
+    const el = document.getElementById('skills');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleNavigateExperience = useCallback((expId) => {
+    if (expId) {
+      setSelectedExpId(expId);
+    }
+    const el = document.getElementById('experience');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
 
   return (
     <div className="relative min-h-[100dvh] bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 overflow-x-hidden transition-colors duration-300">
@@ -84,9 +119,21 @@ export default function Home() {
           theme={theme}
           onOpenContact={() => setContactOpen(true)}
           onOpenTerminal={() => setTerminalOpen(true)}
+          onNavigateSkill={handleNavigateSkill}
+          onNavigateExperience={handleNavigateExperience}
         />
-        <SkillsSection />
-        <ExperienceSection />
+        <SkillsSection
+          activeTab={activeSkillTab}
+          onTabChange={setActiveSkillTab}
+          searchQuery={skillQuery}
+          onSearchChange={setSkillQuery}
+          onNavigateExperience={handleNavigateExperience}
+        />
+        <ExperienceSection
+          selectedExpId={selectedExpId}
+          onSelectExpId={setSelectedExpId}
+          onNavigateSkill={handleNavigateSkill}
+        />
         <ProjectsSection />
         <CertificationsSection />
         <EducationSection />
@@ -102,6 +149,10 @@ export default function Home() {
       <TerminalConsole
         isOpen={terminalOpen}
         onClose={() => setTerminalOpen(false)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onSetTheme={setTheme}
+        onOpenContact={() => setContactOpen(true)}
       />
 
       {/* Contact Dispatch Modal */}
